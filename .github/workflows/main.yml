@@ -66,55 +66,40 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # CI 覆写了被跟踪的 config/custom.yaml，先还原避免脏树阻断 pull --rebase（并发推送保护）
           git restore config/custom.yaml
           git add site/daily
           git diff --cached --quiet || git commit -m "daily digest $(date -u +%F)"
           git pull --rebase origin main
           git push
 
-  # 阶段二：VitePress 构建并上传 Pages artifact
+  # 阶段二: 纯 Python 构建静态站点并上传 Pages artifact
   build:
     needs: digest
     if: ${{ !cancelled() && (needs.digest.result == 'success' || inputs.deploy_only == true) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pages: read
     steps:
       - name: Checkout latest main
         uses: actions/checkout@v7.0.1
         with:
-          ref: main   # digest 已把每日 MD 推上 main；dispatch 默认 SHA 可能较旧
+          ref: main
 
-      - name: Generate index
-        run: |
-          {
-            echo "# 每日 arXiv 精选"
-            echo
-            echo "基于 Zotero 兴趣画像与 LLM 打分的每日 arXiv 论文推送。"
-            echo
-            for f in $(ls site/daily/*.md 2>/dev/null | sort -r); do
-              b=$(basename "$f" .md)
-              echo "- [$b](/daily/$b)"
-            done
-          } > site/index.md
-
-      - name: Setup Node
-        uses: actions/setup-node@v7.1.0
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.3.3
         with:
-          node-version: 22
+          version: "0.13.7"
 
-      - name: Install and build VitePress
-        run: |
-          npm install --no-fund --no-audit
-          npx vitepress build site
+      - name: Build pure static site
+        run: uv run python -m zotero_arxiv_daily.build_site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5.0.0
         with:
-          path: site/.vitepress/dist
+          path: site/dist
 
-  # 阶段三：单独部署，避免上传 artifact 后立即查询产生竞态
+  # 阶段三: 独立 job 部署 artifact（避免同 job 查找竞态）
   deploy:
     needs: build
     if: ${{ !cancelled() && needs.build.result == 'success' }}
