@@ -256,7 +256,7 @@ def _render_paper_card(paper: PaperCard) -> str:
     )
     has_code = "1" if paper.code_url else "0"
     return (
-        f'<article class="paper-card" data-paper-card data-has-code="{has_code}" data-search="{search_blob}">'
+        f'<article class="paper-card" id="paper-{paper.rank}" data-paper-card data-has-code="{has_code}" data-search="{search_blob}">'
         '<div class="paper-top">'
         f'<div class="paper-badges">{"".join(badges)}</div>'
         f'<div class="paper-actions">{"".join(actions)}</div>'
@@ -321,6 +321,27 @@ def render_digest_page(digest: DailyDigest, digests: list[DailyDigest], *, prefi
 
     kicker = "最新推送" if is_home else "每日精选"
     subtitle = digest.note or f"共 {len(digest.papers)} 篇，按 Zotero 兴趣画像相似度排序。"
+    code_total = sum(1 for p in digest.papers if p.code_url)
+    top_jumps = "".join(
+        f'<li><a class="top-jump-link" href="#paper-{p.rank}" title="{_esc(p.title)}">#{p.rank:02d} {_esc(p.title)}</a></li>'
+        for p in digest.papers[:10]
+    )
+    jump_card = (
+        f'<section class="rail-card"><div class="rail-title">高相关直达</div><ul class="top-jump-list">{top_jumps}</ul></section>'
+        if top_jumps
+        else ""
+    )
+    right_rail = (
+        '<aside class="right-rail" aria-label="本期速览">'
+        '<section class="rail-card">'
+        '<div class="rail-title">本期统计</div>'
+        '<div class="rail-stats">'
+        f'<div class="rail-stat"><div class="rail-stat-val">{len(digest.papers)}</div><div class="rail-stat-lbl">入选论文</div></div>'
+        f'<div class="rail-stat"><div class="rail-stat-val">{code_total}</div><div class="rail-stat-lbl">附代码仓</div></div>'
+        "</div></section>"
+        f"{jump_card}"
+        "</aside>"
+    )
     body = (
         '<div class="page-shell">'
         f"{sidebar}"
@@ -331,7 +352,9 @@ def render_digest_page(digest: DailyDigest, digests: list[DailyDigest], *, prefi
         f'<p class="page-subtitle">{_esc(subtitle)}</p>'
         "</header>"
         f"{toolbar}{content}{pager}"
-        "</main></div>"
+        "</main>"
+        f"{right_rail}"
+        "</div>"
     )
     title = "每日 arXiv 精选" if is_home else f"{digest.day} · 每日 arXiv 精选"
     return _page_shell(title, subtitle, body, prefix=prefix, total_days=len(digests))
