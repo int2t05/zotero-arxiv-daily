@@ -322,13 +322,21 @@ def render_digest_page(digest: DailyDigest, digests: list[DailyDigest], *, prefi
     kicker = "最新推送" if is_home else "每日精选"
     subtitle = digest.note or f"共 {len(digest.papers)} 篇，按 Zotero 兴趣画像相似度排序。"
     code_total = sum(1 for p in digest.papers if p.code_url)
-    top_jumps = "".join(
-        f'<li><a class="top-jump-link" href="#paper-{p.rank}" title="{_esc(p.title)}">#{p.rank:02d} {_esc(p.title)}</a></li>'
-        for p in digest.papers[:10]
+    outline_items = "".join(
+        f'<li data-outline-item data-has-code="{"1" if p.code_url else "0"}" '
+        f'data-search="{_esc(" ".join([p.title, p.meta, *(v for _, v in p.fields)]))}">'
+        f'<a class="top-jump-link" data-outline-link="paper-{p.rank}" href="#paper-{p.rank}" title="{_esc(p.title)}">'
+        f'<span class="outline-rank">#{p.rank:02d}</span>'
+        f'<span class="outline-text">{_esc(p.title)}</span>'
+        "</a></li>"
+        for p in digest.papers
     )
     jump_card = (
-        f'<section class="rail-card"><div class="rail-title">高相关直达</div><ul class="top-jump-list">{top_jumps}</ul></section>'
-        if top_jumps
+        '<section class="rail-card rail-card--outline">'
+        f'<div class="rail-title">本期大纲 ({len(digest.papers)})</div>'
+        f'<ul class="top-jump-list">{outline_items}</ul>'
+        "</section>"
+        if outline_items
         else ""
     )
     right_rail = (

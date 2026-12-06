@@ -140,10 +140,16 @@ a:hover {
   position: sticky;
   top: 84px;
   max-height: calc(100vh - 108px);
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.rail-card--outline {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .rail-card {
@@ -193,24 +199,52 @@ a:hover {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  overflow-y: auto;
+  max-height: calc(100vh - 280px);
+  padding-right: 4px;
 }
 
 .top-jump-link {
-  display: block;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   padding: 5px 8px;
   border-radius: var(--radius-sm);
+  border-left: var(--border-2) solid transparent;
   font-size: var(--text-xs);
   line-height: 1.45;
   color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .top-jump-link:hover {
   background: var(--border-subtle);
   color: var(--brand);
+}
+
+.top-jump-link.is-active {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+  border-left-color: var(--brand);
+  font-weight: var(--weight-semibold);
+}
+
+.outline-rank {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.top-jump-link.is-active .outline-rank {
+  color: var(--brand-soft-text);
+}
+
+.outline-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .archive-sidebar {
@@ -391,6 +425,7 @@ a:hover {
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   box-shadow: var(--shadow-sm);
+  scroll-margin-top: 76px;
 }
 
 .paper-top {

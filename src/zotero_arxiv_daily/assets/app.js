@@ -22,6 +22,8 @@
   const searchInput = document.querySelector('[data-paper-search]');
   const codeToggle = document.querySelector('[data-code-only]');
   const cards = Array.from(document.querySelectorAll('[data-paper-card]'));
+  const outlineItems = Array.from(document.querySelectorAll('[data-outline-item]'));
+  const outlineLinks = Array.from(document.querySelectorAll('[data-outline-link]'));
   const statusEl = document.querySelector('[data-filter-status]');
   const emptyEl = document.querySelector('[data-filter-empty]');
 
@@ -36,6 +38,11 @@
         const show = (!codeOnly || hasCode) && textOk;
         card.classList.toggle('is-hidden', !show);
         if (show) visible += 1;
+      }
+      for (const item of outlineItems) {
+        const hasCode = item.dataset.hasCode === '1';
+        const textOk = !q || (item.dataset.search || '').toLowerCase().includes(q);
+        item.classList.toggle('is-hidden', !((!codeOnly || hasCode) && textOk));
       }
       if (statusEl) {
         statusEl.textContent = (q || codeOnly) ? `匹配 ${visible} / ${cards.length} 篇` : `共 ${cards.length} 篇`;
@@ -53,6 +60,29 @@
         codeToggle.setAttribute('aria-pressed', codeOnly ? 'true' : 'false');
         applyFilter();
       });
+    }
+
+    /* 右侧大纲滚动高亮（Scrollspy） */
+    if ('IntersectionObserver' in window && outlineLinks.length > 0) {
+      const linkMap = new Map(outlineLinks.map((a) => [a.dataset.outlineLink, a]));
+      let activeId = null;
+      const setActive = (id) => {
+        if (!id || id === activeId) return;
+        activeId = id;
+        for (const a of outlineLinks) {
+          a.classList.toggle('is-active', a.dataset.outlineLink === id);
+        }
+        const cur = linkMap.get(id);
+        if (cur) cur.scrollIntoView({ block: 'nearest' });
+      };
+      const io = new IntersectionObserver(
+        (entries) => {
+          const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (vis.length > 0) setActive(vis[0].target.id);
+        },
+        { rootMargin: '-80px 0px -65% 0px', threshold: 0 }
+      );
+      for (const card of cards) io.observe(card);
     }
   }
 })();
