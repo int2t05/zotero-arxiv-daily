@@ -5,14 +5,16 @@
 
 <h3 align="center">Zotero-arXiv-Daily</h3>
 
+<p align="center">
+  English | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
 <div align="center">
 
+  [![Live Site](https://img.shields.io/badge/Live-GitHub%20Pages-a62639?style=flat)](https://int2t05.github.io/zotero-arxiv-daily/)
   [![Status](https://img.shields.io/badge/status-active-success.svg)]()
-  ![Stars](https://img.shields.io/github/stars/TideDra/zotero-arxiv-daily?style=flat)
-  [![GitHub Issues](https://img.shields.io/github/issues/TideDra/zotero-arxiv-daily)](https://github.com/TideDra/zotero-arxiv-daily/issues)
-  [![GitHub Pull Requests](https://img.shields.io/github/issues-pr/TideDra/zotero-arxiv-daily)](https://github.com/TideDra/zotero-arxiv-daily/pulls)
-  [![License](https://img.shields.io/github/license/TideDra/zotero-arxiv-daily)](/LICENSE)
-  [<img src="https://api.gitsponsors.com/api/badge/img?id=893025857" height="20">](https://api.gitsponsors.com/api/badge/link?p=PKMtRut1dWWuC1oFdJweyDSvJg454/GkdIx4IinvBblaX2AY4rQ7FYKAK1ZjApoiNhYEeduIEhfeZVIwoIVlvcwdJXVFD2nV2EE5j6lYXaT/RHrcsQbFl3aKe1F3hliP26OMayXOoZVDidl05wj+yg==)
+  [![GitHub Issues](https://img.shields.io/github/issues/int2t05/zotero-arxiv-daily)](https://github.com/int2t05/zotero-arxiv-daily/issues)
+  [![License](https://img.shields.io/github/license/int2t05/zotero-arxiv-daily)](LICENSE)
 
 </div>
 
@@ -210,18 +212,10 @@ This project is in active development. You can subscribe this repo via `Watch` s
 
 
 ## 📃 License
-Distributed under the AGPLv3 License. See `LICENSE` for detail.
+Distributed under the AGPLv3 License. See [LICENSE](LICENSE) for detail.
 
 ## ❤️ Acknowledgement
+- Originally inspired by [TideDra/zotero-arxiv-daily](https://github.com/TideDra/zotero-arxiv-daily)
 - [pyzotero](https://github.com/urschrei/pyzotero)
 - [arxiv](https://github.com/lukasschwab/arxiv.py)
 - [sentence_transformers](https://github.com/UKPLab/sentence-transformers)
-
-## ☕ Buy Me A Coffee
-If you find this project helpful, welcome to sponsor me via WeChat or via [ko-fi](https://ko-fi.com/tidedra).
-![wechat_qr](assets/wechat_sponsor.JPG)
-
-
-## 🌟 Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=TideDra/zotero-arxiv-daily&type=Date)](https://star-history.com/#TideDra/zotero-arxiv-daily&Date)
