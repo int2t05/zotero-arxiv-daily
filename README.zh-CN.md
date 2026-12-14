@@ -24,7 +24,8 @@
 
 ## 特性
 
-- **零服务器运行**：通过 GitHub Actions 定时运行，并在 GitHub Pages 上发布三栏阅读站（带右侧论文大纲与关键词筛选）。
+- **零服务器运行**：通过 GitHub Actions 定时运行，并在 GitHub Pages 上发布三栏阅读站（归档与更新节奏、论文流、统计与大纲）。
+- **阅读站功能**：本期关键词与“仅看含代码”筛选、跨期全站检索、Atom 订阅（`feed.xml`）、深浅主题、键盘导航（J/K 逐篇，`/` 筛选）。
 - **AI 论文速览**：针对每篇论文生成问题背景、核心方法、证据要点与研究契合度分析。
 - **多学科源支持**：支持 `arxiv`、`biorxiv`、`medrxiv`、`chemrxiv`。
 - **代码链接线索**：自动提取论文附带的代码仓库线索并标注可用边界。
@@ -46,6 +47,17 @@
 cd zotero-arxiv-daily
 uv run main.py
 ```
+
+### 本地构建站点
+
+站点生成器只用标准库，无需安装项目依赖：
+
+```bash
+cd zotero-arxiv-daily
+PYTHONPATH=src python3 -m zotero_arxiv_daily.sitegen   # 输出到 site/dist/
+```
+
+产物包括 `index.html`（最新一期）、`daily/YYYY-MM-DD.html`、`search.html` 与按月分片的检索索引、`feed.xml`（最近 7 期）。绝对链接默认取仓库对应的 GitHub Pages 地址，可用仓库变量 `SITE_URL` 覆盖。
 
 ### 同日重建
 

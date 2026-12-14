@@ -72,7 +72,7 @@ jobs:
           git pull --rebase origin main
           git push
 
-  # 阶段二: 纯 Python 构建静态站点并上传 Pages artifact
+  # 阶段二: 纯标准库构建静态站点并上传 Pages artifact（不安装项目依赖, 构建秒级完成）
   build:
     needs: digest
     if: ${{ !cancelled() && (needs.digest.result == 'success' || inputs.deploy_only == true) }}
@@ -86,13 +86,18 @@ jobs:
         with:
           ref: main
 
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v10.3.3
-        with:
-          version: "0.13.7"
-
-      - name: Build pure static site
-        run: uv run python -m zotero_arxiv_daily.build_site
+      - name: Build static site
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [ "$repo" = "${owner}.github.io" ]; then
+            url="https://${owner}.github.io/"
+          else
+            url="https://${owner}.github.io/${repo}/"
+          fi
+          SITE_URL="${SITE_URL:-$url}" PYTHONPATH=src python3 -m zotero_arxiv_daily.sitegen
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5.0.0

@@ -40,6 +40,7 @@
 - Affiliations of the paper are resolved and presented.
 - Links of PDF and code implementation (if any) presented in the e-mail.
 - List of papers sorted by relevance with your recent research interest.
+- Published as a static reader site on GitHub Pages: three-column layout, issue archive, in-issue filter, cross-issue search, Atom feed, dark mode and keyboard navigation.
 - Fast deployment via fork this repo and set environment variables in the Github Action Page.
 - Daily output is limited to 100 papers by default.
 - Ignore unwanted Zotero papers using a list of glob patterns.
@@ -196,6 +197,14 @@ Supported by [uv](https://github.com/astral-sh/uv), this workflow can easily run
 cd zotero-arxiv-daily
 uv run main.py
 ```
+
+### Static site
+Every run writes `site/daily/YYYY-MM-DD.md`; the **Daily digest site** workflow then renders the archive into a pure static site and deploys it to GitHub Pages. To build it locally (standard library only, no dependency install needed):
+```bash
+cd zotero-arxiv-daily
+PYTHONPATH=src python3 -m zotero_arxiv_daily.sitegen   # writes site/dist/
+```
+The build emits `index.html` (latest issue), `daily/YYYY-MM-DD.html`, `search.html` with a monthly-sharded title/author/affiliation index, and `feed.xml` (Atom, latest 7 issues). Absolute links (canonical URLs, feed ids) default to the GitHub Pages URL derived from the repository; set the repository variable `SITE_URL` to override it, for example for a custom domain.
 
 ## 🚀 Sync with the latest version
 This project is in active development. You can subscribe this repo via `Watch` so that you can be notified once we publish new release.

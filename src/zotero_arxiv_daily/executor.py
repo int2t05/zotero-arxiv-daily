@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from .reranker import get_reranker_cls
 from .construct_email import render_email
+from .digest import load_daily_papers, write_daily_markdown
 from .utils import send_email
 from openai import OpenAI
 from tqdm import tqdm
@@ -132,8 +133,6 @@ class Executor:
 
     def _refresh_today_from_digest(self) -> None:
         """依据当天已有摘要重建结构化速览并覆盖日报。"""
-        from .render_markdown import load_daily_papers, write_daily_markdown
-
         md_dir = self.config.executor.get("markdown_out_dir", None)
         if not md_dir:
             raise ValueError("executor.markdown_out_dir is required to refresh today's digest")
@@ -159,7 +158,7 @@ class Executor:
                     f"Overview generation failed for {paper.title}; today's digest was not overwritten"
                 )
 
-        write_daily_markdown(papers, md_dir)
+        logger.info(f"Markdown digest written: {write_daily_markdown(papers, md_dir)}")
 
     def run(self):
         if self.config.executor.get("refresh_today_from_digest", False):
@@ -225,10 +224,9 @@ class Executor:
         elif not self.config.executor.send_empty:
             logger.info("No new papers found. No email will be sent.")
             return
-        # Markdown 输出（VitePress 站点数据源），配置 executor.markdown_out_dir 即启用
+        # Markdown 输出（静态站点的数据源），配置 executor.markdown_out_dir 即启用
         if md_dir := self.config.executor.get("markdown_out_dir", None):
-            from .render_markdown import write_daily_markdown
-            write_daily_markdown(reranked_papers, md_dir)
+            logger.info(f"Markdown digest written: {write_daily_markdown(reranked_papers, md_dir)}")
         # 邮件输出默认保留，executor.send_email=false 可关闭
         if self.config.executor.get("send_email", True):
             logger.info("Sending email...")
