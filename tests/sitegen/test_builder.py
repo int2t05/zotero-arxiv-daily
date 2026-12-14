@@ -143,7 +143,8 @@ def test_real_archive_builds_completely(tmp_path):
 
     dist = build_site(REPO_ROOT / "site", out_dir=tmp_path / "dist", site_url=SITE_URL)
 
-    assert [path.name for path in (dist / "daily").iterdir()] == sorted(
+    # 目录遍历顺序取决于文件系统，比较前先排序
+    assert sorted(path.name for path in (dist / "daily").iterdir()) == sorted(
         f"{digest.day}.html" for digest in digests
     )
     search = (dist / "search.html").read_text(encoding="utf-8")
