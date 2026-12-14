@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="" rel="noopener">
+  <a href="https://int2t05.github.io/zotero-arxiv-daily/" rel="noopener">
  <img width=200px height=200px src="assets/logo.svg" alt="logo"></a>
 </p>
 
@@ -20,63 +20,49 @@
 
 ---
 
-<p align="center"> Recommend new arxiv papers of your interest daily according to your Zotero library.
-    <br> 
-</p>
+<p align="center">Recommend new arXiv papers of your interest daily according to your Zotero library.</p>
 
-> [!IMPORTANT]
-> Please keep an eye on this repo, and merge your forked repo in time when there is any update of this upstream, in order to enjoy new features and fix found bugs.
+## 🧐 About
 
-## 🧐 About <a name = "about"></a>
-
-> Track new scientific researches of your interest by just forking (and staring) this repo!😊
-
-*Zotero-arXiv-Daily* finds arxiv papers that may attract you based on the context of your Zotero library, and then sends the result to your mailbox📮. It can be deployed as Github Action Workflow with **zero cost**, **no installation**, and **few configuration** of Github Action environment variables for daily **automatic** delivery.
+*Zotero-arXiv-Daily* finds arXiv papers that may attract you based on the context of your Zotero library and publishes them as a static reader site, with optional email delivery. It runs as a GitHub Actions workflow with **zero cost**, **no installation** and **few configuration**.
 
 ## ✨ Features
-- Totally free! All the calculation can be done in the Github Action runner locally within its quota (for public repo).
-- AI-generated paper overviews covering the problem, method, evidence, and fit with your research context.
-- Code-linked papers receive concise reproducibility clues; a detected code link does not prove that a repository runs.
-- Affiliations of the paper are resolved and presented.
-- Links of PDF and code implementation (if any) presented in the e-mail.
-- List of papers sorted by relevance with your recent research interest.
-- Published as a static reader site on GitHub Pages: three-column layout, issue archive, in-issue filter, cross-issue search, Atom feed, dark mode and keyboard navigation.
-- Fast deployment via fork this repo and set environment variables in the Github Action Page.
-- Daily output is limited to 100 papers by default.
-- Ignore unwanted Zotero papers using a list of glob patterns.
-- Support multiple sources of papers to retrieve:
-  - arxiv
-  - biorxiv
-  - medrxiv
-  - chemrxiv
+
+- All computation runs in the GitHub Actions runner.
+- AI-generated paper overviews: problem, method, evidence, and fit with your research context.
+- Code-linked papers receive reproducibility clues; a detected code link does not prove that a repository runs.
+- Author affiliations, PDF links and code links.
+- Papers sorted by relevance to your recent research interest, 100 per day by default.
+- Static reader site on GitHub Pages: three-column layout, issue archive, in-issue filter, cross-issue search, Atom feed, dark mode and keyboard navigation.
+- Sources: arXiv, bioRxiv, medRxiv, chemRxiv.
+- Unwanted Zotero collections can be excluded with glob patterns.
 
 ## 📷 Screenshot
+
 ![screenshot](./assets/screenshot.png)
 
 ## 🚀 Usage
+
 ### Quick Start
-1. Fork (and star😘) this repo.
+
+1. Fork this repo.
 ![fork](./assets/fork.png)
 
-2. Set Github Action environment variables.
+2. Set the GitHub Action secrets (Settings → Secrets and variables → Actions).
 ![secrets](./assets/secrets.png)
 
-Below are all the secrets you need to set. They are invisible to anyone including you once they are set, for security.
+| Key | Description | Example |
+| :--- | :--- | :--- |
+| `ZOTERO_ID` | Numeric user ID of your Zotero account, not the username. Find it in [Zotero settings](https://www.zotero.org/settings/security) ([screenshot](https://github.com/TideDra/zotero-arxiv-daily/blob/main/assets/userid.png)). | 12345678 |
+| `ZOTERO_KEY` | Zotero API key with read access ([create one](https://www.zotero.org/settings/security)). | AB5tZ877P2j7Sm2Mragq041H |
+| `OPENAI_API_KEY` | API key of an OpenAI-compatible LLM endpoint. | sk-xxx |
+| `OPENAI_API_BASE` | Base URL of that endpoint. | https://api.siliconflow.cn/v1 |
+| `SENDER`, `SENDER_PASSWORD`, `RECEIVER` | SMTP account, its app password and the recipient. Needed only when `executor.send_email` is `true`. | abc@qq.com |
 
-| Key |Description | Example |
-| :---  | :---  | :--- |
-| ZOTERO_ID  | User ID of your Zotero account. **User ID is not your username, but a sequence of numbers**Get your ID from [here](https://www.zotero.org/settings/security). You can find it at the position shown in this [screenshot](https://github.com/TideDra/zotero-arxiv-daily/blob/main/assets/userid.png). | 12345678  |
-| ZOTERO_KEY | An Zotero API key with read access. Get a key from [here](https://www.zotero.org/settings/security).  | AB5tZ877P2j7Sm2Mragq041H   |
-| SENDER | The email account of the SMTP server that sends you email. | abc@qq.com |
-| SENDER_PASSWORD | The password of the sender account. Note that it's not necessarily the password for logging in the e-mail client, but the authentication code for SMTP service. Ask your email provider for this.   | abcdefghijklmn |
-| RECEIVER | The e-mail address that receives the paper list. | abc@outlook.com |
-| OPENAI_API_KEY | API Key when using the API to access LLMs. You can get FREE API for using advanced open source LLMs in [SiliconFlow](https://cloud.siliconflow.cn/i/b3XhBRAm). | sk-xxx |
-| OPENAI_API_BASE | API URL when using the API to access LLMs. | https://api.siliconflow.cn/v1 |
-
-Then you should also set a public variable `CUSTOM_CONFIG` for your custom configuration.
+3. Set the public variable `CUSTOM_CONFIG`. GitHub Actions writes it over `config/custom.yaml` at run time.
 ![vars](./assets/repo_var.png)
 ![custom_config](./assets/config_var.png)
-Paste the following content into the value of `CUSTOM_CONFIG` variable:
+
 ```yaml
 zotero:
   user_id: ${oc.env:ZOTERO_ID}
@@ -111,119 +97,54 @@ executor:
   source: ['arxiv']
   max_paper_num: 100
 ```
-Set `source.arxiv.include_cross_list: false` to restrict retrieval to papers whose primary category matches.
->[!NOTE]
-> `${oc.env:XXX,yyy}` means the value of the environment variable `XXX`. If the variable is not set, the default value `yyy` will be used.
 
-GitHub Actions writes the repository variable `CUSTOM_CONFIG` over `config/custom.yaml` at runtime. Keep `executor.max_paper_num: 100` and any `llm.paper_overview.research_context` you want in that variable as well as in the local config file.
+`${oc.env:XXX,yyy}` reads the environment variable `XXX` and falls back to `yyy`. `config/base.yaml` documents every option (sources, rerankers, email, executor); copy the parts you need into `CUSTOM_CONFIG`.
 
-Here is the full configuration, `???` means the value must be filled in:
-```yaml
-zotero:
-  user_id: ??? # User ID of your Zotero account.
-  api_key: ??? # An Zotero API key with read access.
-  include_path: null # A list of glob patterns marking the Zotero collections that should be included.
-
-source:
-  arxiv:
-    category: null # The categories of target arXiv papers. See https://arxiv.org/category_taxonomy.
-    include_cross_list: false # Whether to include papers cross-listed in selected categories.
-  biorxiv:
-    category: null # The categories of target biorxiv papers. Find categories from [here](https://www.biorxiv.org/). Example: ["biochemistry","animal behavior and cognition"]
-  medrxiv:
-    category: null # The categories of target medrxiv papers. Find categories from [here](https://www.medrxiv.org/) Example: ["psychiatry and clinical psychology", "neurology"]
-  chemrxiv:
-    include_new_versions: false # Whether to include revised versions (v2, v3, ...) of previously posted chemrxiv preprints in addition to new first postings. chemrxiv has no category filter: all new preprints (a few dozen per day) are retrieved via Crossref and left to the reranker. Example: true
-
-email:
-  sender: ??? # The email account of the SMTP server that sends you email. Example: abc@qq.com
-  receiver: ??? # The email account that receives the paper list. Example: abc@outlook.com
-  smtp_server: ??? # The SMTP server that sends the email. Ask your email provider (Gmail, QQ, Outlook, ...) for its SMTP server. Example: smtp.qq.com
-  smtp_port: ??? # The port of SMTP server. Example: 465
-  sender_password: ??? # The password of the sender account. Note that it's not necessarily the password for logging in the e-mail client, but the authentication code for SMTP service. Ask your email provider for this. Example: abcdefghijklmn
-
-llm:
-  api:
-    key: ??? # API Key of your LLM API. Example: sk-xxx
-    base_url: ??? # API URL of your LLM API. Example: https://api.openai.com/v1
-  api_mode: chat_completion # The LLM API to use. Options: chat_completion or response.
-  generation_kwargs:
-  # Arguments for the selected LLM API.
-    max_tokens: 16384
-    model: ???
-  language: English # Preferred language for paper overviews.
-  paper_overview:
-    research_context: null # Optional natural-language description of your research interests.
-
-reranker:
-  local:
-    model: jinaai/jina-embeddings-v5-text-nano # The Hugging Face model name of the local embedding model. Example: jinaai/jina-embeddings-v5-text-nano
-    encode_kwargs:
-    # The kwargs for the encode method of the local embedding model. Details see [here](https://www.sbert.net/docs/package_reference/SentenceTransformer.html#sentence_transformers.SentenceTransformer.encode)
-      task: retrieval
-      prompt_name: document
-  api:
-    key: null # API Key of your embedding model API. Example: sk-xxx
-    base_url: null # API URL of your embedding model API. Example: https://api.openai.com/v1
-    model: null # The model name of the embedding model. Example: text-embedding-3-large
-    batch_size: null # The batch size for embedding API requests. Adjust to match your provider's limit. Example: 64
-
-executor:
-  debug: false # Whether to use debug mode. Example: true
-  send_empty: false # Whether to send an empty email even if no new papers today. Example: true
-  max_paper_num: 100 # The maximum number of papers in each daily digest.
-  source: ??? # The sources of papers to retrieve. Example: ['arxiv','biorxiv','medrxiv','chemrxiv']
-  reranker: local # The reranker to use. Example: 'local' or 'api'
-```
-
-That's all! Now you can test the workflow by manually triggering it:
+4. Enable GitHub Pages (Settings → Pages → Source: **GitHub Actions**), then trigger **Daily digest site** manually.
 ![test](./assets/test.png)
 
-> [!NOTE]
-> The Test-Workflow Action is the debug version of the main workflow (Send-emails-daily), which always retrieve 5 arxiv papers regardless of the date. While the main workflow will be automatically triggered everyday and retrieve new papers released yesterday. There is no new arxiv paper at weekends and holiday, in which case you may see "No new papers found" in the log of main workflow.
+The workflow runs at 22:17 UTC daily; GitHub may delay scheduled runs. arXiv announces no new papers from Friday to Sunday night: on those days the digest falls back to papers announced earlier that were not shown yet, and prints an empty issue only when that backlog is exhausted.
 
-Then check the log and the receiver email after it finishes.
+Manual runs accept two inputs:
 
-By default, the main workflow runs on 22:00 UTC everyday. You can change this time by editting the workflow config `.github/workflows/main.yml`.
+- `deploy_only`: rebuild and publish the site from the committed `site/daily/*.md` without running the pipeline (use it after changing styles or the icon).
+- `refresh_today`: regenerate the overviews of today's existing digest from its stored abstracts, without fetching from arXiv.
 
-For a same-day rebuild, manually run **Daily digest site** with `refresh_today` enabled. It reads the abstracts and paper order from today's existing `site/daily/YYYY-MM-DD.md`, regenerates overviews for up to `executor.max_paper_num` papers, and overwrites that digest only after every overview succeeds. It does not fetch from arXiv. The source abstracts are limited to the text already stored in the digest.
+### Local running
 
-### Local Running
-Supported by [uv](https://github.com/astral-sh/uv), this workflow can easily run on your local device if uv is installed:
+Requires [uv](https://github.com/astral-sh/uv):
+
 ```bash
-# set all the environment variables
-# export ZOTERO_ID=xxxx
-# ...
-cd zotero-arxiv-daily
-uv run main.py
+# export ZOTERO_ID=xxxx ... (the secrets above)
+uv run src/zotero_arxiv_daily/main.py
+uv run pytest
 ```
 
 ### Static site
-Every run writes `site/daily/YYYY-MM-DD.md`; the **Daily digest site** workflow then renders the archive into a pure static site and deploys it to GitHub Pages. To build it locally (standard library only, no dependency install needed):
+
+`site/daily/YYYY-MM-DD.md` is the only data source of the site. The generator needs nothing but the Python standard library:
+
 ```bash
-cd zotero-arxiv-daily
 PYTHONPATH=src python3 -m zotero_arxiv_daily.sitegen   # writes site/dist/
 ```
-The build emits `index.html` (latest issue), `daily/YYYY-MM-DD.html`, `search.html` with a monthly-sharded title/author/affiliation index, and `feed.xml` (Atom, latest 7 issues). Absolute links (canonical URLs, feed ids) default to the GitHub Pages URL derived from the repository; set the repository variable `SITE_URL` to override it, for example for a custom domain.
 
-## 🚀 Sync with the latest version
-This project is in active development. You can subscribe this repo via `Watch` so that you can be notified once we publish new release.
-
-![Watch](./assets/subscribe_release.png)
-
+It emits `index.html` (latest issue), `daily/YYYY-MM-DD.html`, `search.html` with a monthly-sharded title/author/affiliation index, and `feed.xml` (Atom, latest 7 issues). Absolute links default to the GitHub Pages URL derived from the repository; set the repository variable `SITE_URL` to override it, for example for a custom domain.
 
 ## 📖 How it works
+
 *Zotero-arXiv-Daily* retrieves selected Zotero papers and newly released candidates, then ranks candidates by weighted abstract similarity. The LLM creates a structured first-pass overview from each abstract: problem, method, evidence, and relation to the configured research context. Papers with a detected code link may receive additional implementation or reproduction clues from available paper text; the repository itself is not executed or validated.
 
 ## 📌 Limitations
-- The recommendation algorithm is very simple, it may not accurately reflect your interest. Welcome better ideas for improving the algorithm!
-- Raising `max_paper_num` increases LLM calls and processing time. The default of 100 provides a broader daily selection; lower it to match your screening time and Actions quota.
 
+- The recommendation algorithm is very simple and may not accurately reflect your interest.
+- Raising `max_paper_num` increases LLM calls and processing time. Lower it to match your screening time and Actions quota.
 
 ## 📃 License
+
 Distributed under the AGPLv3 License. See [LICENSE](LICENSE) for detail.
 
 ## ❤️ Acknowledgement
+
 - Originally inspired by [TideDra/zotero-arxiv-daily](https://github.com/TideDra/zotero-arxiv-daily)
 - [pyzotero](https://github.com/urschrei/pyzotero)
 - [arxiv](https://github.com/lukasschwab/arxiv.py)
