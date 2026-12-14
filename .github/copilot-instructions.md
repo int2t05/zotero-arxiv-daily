@@ -2,73 +2,49 @@
 
 ## Project Overview
 
-Zotero-arXiv-Daily recommends new arXiv/bioRxiv/medRxiv papers based on a user's Zotero library. It computes embedding similarity between new papers and the user's selected library collections, generates structured screening overviews via LLM, and delivers results by email or a Markdown site. Designed to run as a GitHub Actions workflow.
+Zotero-arXiv-Daily recommends new papers from arXiv/bioRxiv/medRxiv/chemRxiv based on a Zotero library. It ranks candidates by embedding similarity to the selected Zotero collections, generates structured LLM overviews, writes `site/daily/YYYY-MM-DD.md`, and publishes a pure-static reader site (plus optional email). Runs as a GitHub Actions workflow.
 
 ## Commands
 
 ```bash
-# Install/sync dependencies
 uv sync
-
-# Run the application
-uv run src/zotero_arxiv_daily/main.py
-
-# Run tests (excludes slow tests by default)
-uv run pytest
-
-# Run all tests including slow ones
-uv run pytest -m ""
-
-# Run a single test
-uv run pytest tests/test_utils.py::TestGlobMatch -v
+uv run src/zotero_arxiv_daily/main.py                 # run the pipeline
+uv run pytest                                         # tests, slow tests excluded by default
+uv run pytest -m ""                                   # all tests
+PYTHONPATH=src python -m zotero_arxiv_daily.sitegen   # build site/dist/ with standard library only
 ```
 
 No linter or formatter is configured.
 
 ## Architecture
 
-The app is a linear pipeline orchestrated by `Executor` (`src/zotero_arxiv_daily/executor.py`):
+`Executor` (`src/zotero_arxiv_daily/executor.py`) runs a linear pipeline:
 
-1. **Fetch Zotero corpus** → pyzotero API
-2. **Filter corpus** → `include_path` / `ignore_path` glob patterns
-3. **Retrieve new papers** → from configured sources (arXiv RSS, bioRxiv/medRxiv REST API)
-4. **Rerank** → weighted embedding similarity to corpus (newer Zotero papers weighted higher)
-5. **Generate paper overviews + affiliations** → OpenAI-compatible LLM API
-6. **Render + send email** → HTML email via SMTP
+1. Fetch the Zotero corpus (pyzotero) and filter with `include_path` / `ignore_path` globs.
+2. Retrieve new papers (arXiv RSS with API fallback, bioRxiv/medRxiv REST, chemRxiv via Crossref).
+3. Rerank by weighted similarity to the corpus.
+4. Generate overviews and affiliations with an OpenAI-compatible LLM API.
+5. Write the Markdown digest (`digest.py` owns the format) and optionally send email.
 
-### Plugin Systems
-
-**Retrievers** (`src/zotero_arxiv_daily/retriever/`): Register via `@register_retriever("name")` decorator on a `BaseRetriever` subclass. Each retriever implements `_retrieve_raw_papers()` and `convert_to_paper()`. Discovered at runtime via `get_retriever_cls(name)` from a module-level `registered_retrievers` dict.
-
-**Rerankers** (`src/zotero_arxiv_daily/reranker/`): Register via `@register_reranker("name")` decorator on a `BaseReranker` subclass. Two implementations: `local` (sentence-transformers) and `api` (OpenAI-compatible embeddings endpoint). Discovered via `get_reranker_cls(name)`.
-
-When adding a new retriever or reranker, follow the existing pattern: create a new file, subclass the base, apply the registration decorator, and implement the abstract methods.
-
-### Configuration
-
-Uses Hydra + OmegaConf. Config composes from `config/base.yaml` (defaults with `???` placeholders for required values) + `config/custom.yaml` (user overrides). The composition order is defined in `config/default.yaml`. Environment variables are interpolated via `${oc.env:VAR_NAME,default}` syntax. Entry point uses `@hydra.main(config_name="default")`.
-
-### Data Classes
-
-`Paper`, `PaperOverview`, and `CorpusPaper` in `src/zotero_arxiv_daily/protocol.py`. `Paper.generate_overview` returns structured problem, method, evidence, and interest-fit fields from the abstract; code-linked papers may also get reproduction notes from available paper text. `Paper.generate_affiliations` extracts affiliations. LLM prompts use `tiktoken`-based token truncation.
+- **Retrievers** (`retriever/`): register with `@register_retriever`; implement `_retrieve_raw_papers()` and `convert_to_paper()`.
+- **Rerankers** (`reranker/`): register with `@register_reranker`; `local` (sentence-transformers) and `api` (OpenAI-compatible embeddings).
+- **Configuration**: Hydra + OmegaConf; `config/base.yaml` + `config/custom.yaml`, with `${oc.env:VAR,default}` interpolation. CI overwrites `custom.yaml` from the `CUSTOM_CONFIG` variable.
+- **Static site**: `sitegen/` uses only the standard library; `builder.py` orchestrates, `render.py` renders HTML, `feed.py` writes `feed.xml`, `search.py` builds the monthly-sharded search index.
+- **Data classes**: `Paper`, `PaperOverview`, `CorpusPaper` in `protocol.py`.
 
 ## Testing Conventions
 
-- Tests use **pytest monkeypatch + `SimpleNamespace`** for stubs — not `unittest.mock`.
-- A session-scoped Hydra config in `tests/conftest.py` is deep-copied per test via the `config` fixture.
-- Canned response factories live in `tests/canned_responses.py` (e.g., `make_stub_openai_client()`, `make_stub_zotero_client()`).
-- Tests marked `@pytest.mark.slow` require heavy dependencies (model downloads) and are excluded by default (`addopts = "-m 'not slow'"` in pyproject.toml).
-- Monkeypatching targets the module-level import path (e.g., `"zotero_arxiv_daily.executor.zotero.Zotero"`).
+- Tests use pytest monkeypatch + `SimpleNamespace` stubs, not `unittest.mock`.
+- Tests marked `@pytest.mark.slow` require heavy dependencies and are excluded by default (`addopts = "-m 'not slow'"` in `pyproject.toml`).
+- On Windows two `_run_with_hard_timeout` multiprocessing cases fail because of spawn; rely on Linux CI.
+- Ignore `config/custom.yaml` when running tests locally if it would pick up real credentials.
 
 ## Coding Conventions
 
-- **Logging:** `loguru.logger` throughout — never `print()` or stdlib `logging`.
-- **Type hints:** Modern Python 3.10+ syntax (`list[Paper]`, `str | None`).
-- **Constants:** Module-level `UPPER_SNAKE_CASE`.
-- **Private methods:** Prefixed with `_` (e.g., `_retrieve_raw_papers`).
-- **Error handling:** Graceful degradation with try/except and fallback logic; log warnings rather than raising.
-- **Config injection:** All major components receive `DictConfig` at init and store it as `self.config`.
+- `loguru.logger` for logging; modern Python type hints; module-level `UPPER_SNAKE_CASE` constants; private helpers prefixed with `_`.
+- Errors degrade gracefully with logging and fallbacks.
+- Components receive `DictConfig` at init and store it as `self.config`.
 
 ## Git Workflow
 
-- PRs should target the **`dev`** branch, not `main`.
+- PRs and scheduled workflows target `main`.
