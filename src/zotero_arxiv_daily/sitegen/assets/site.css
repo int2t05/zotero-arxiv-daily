@@ -264,8 +264,8 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   margin: 0 auto;
   padding: var(--space-8) var(--space-6) var(--space-8);
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr) 232px;
-  gap: var(--space-8);
+  grid-template-columns: var(--rail-left) minmax(0, 1fr) var(--rail-right);
+  gap: 24px;
   align-items: start;
 }
 
@@ -306,7 +306,46 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  padding: var(--space-4);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
+
+.rail-resizer {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  width: 10px;
+  cursor: col-resize;
+  z-index: 5;
+  touch-action: none;
+}
+.archive-sidebar .rail-resizer { right: 0; }
+.right-rail .rail-resizer { left: 0; }
+.rail-resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--border-default);
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.archive-sidebar:hover .rail-resizer::after,
+.right-rail:hover .rail-resizer::after,
+.rail-resizer:hover::after,
+.rail-resizer.is-resizing::after {
+  opacity: 1;
+  background: var(--brand);
+}
+body.is-resizing-rail { cursor: col-resize; user-select: none; }
+@media (max-width: 1120px) { .rail-resizer { display: none; } }
 
 .rhythm {
   padding: var(--space-3);
