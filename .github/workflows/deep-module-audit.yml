@@ -1,0 +1,91 @@
+name: Deep Module Audit
+
+on:
+  schedule:
+    - cron: '0 1 * * 1' # 每周一 UTC 01:00 执行只读热点扫描
+  workflow_dispatch:
+    inputs:
+      min_commits:
+        description: '触发扫描所需的近 7 天最少提交数（非负整数）'
+        type: string
+        default: '10'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  hotspot-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Scan recent churn hotspots
+        id: scan
+        env:
+          MIN_COMMITS: ${{ inputs.min_commits || '10' }}
+        run: |
+          if ! [[ "$MIN_COMMITS" =~ ^[0-9]+$ ]]; then
+            echo "::error::MIN_COMMITS 必须为非负整数，当前值: ${MIN_COMMITS}"
+            exit 1
+          fi
+
+          commit_count="$(git rev-list --count --since='7 days ago' HEAD 2>/dev/null || echo 0)"
+          echo "近 7 天提交数: ${commit_count}（阈值: ${MIN_COMMITS}）"
+
+          if (( commit_count < MIN_COMMITS )); then
+            echo "提交数低于阈值 ${MIN_COMMITS}，跳过本次审计。"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "commit_count=${commit_count}" >> "$GITHUB_OUTPUT"
+
+          report_file="${RUNNER_TEMP}/hotspot-report.md"
+          {
+            echo "## 近 7 天变更热点（只读扫描）"
+            echo ""
+            echo "- 扫描时间：$(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo "- 近 7 天提交数：\`${commit_count}\`（阈值：\`${MIN_COMMITS}\`）"
+            echo ""
+            echo "### Top 20 高频变更文件"
+            echo ""
+            echo '```text'
+            git log --since='7 days ago' --name-only --pretty=format: \
+              | awk 'NF' \
+              | sort \
+              | uniq -c \
+              | sort -rn \
+              | head -n 20 || true
+            echo '```'
+            echo ""
+            echo "### 建议关注项"
+            echo ""
+            echo "- 仅作为只读信号，不自动修改代码。"
+            echo "- 若 \`src/zotero_arxiv_daily/\` 下模块持续高频变动，可评估是否适合收拢为深模块或补齐 stub 单测。"
+          } > "$report_file"
+
+          echo "report_file=${report_file}" >> "$GITHUB_OUTPUT"
+
+      - name: Create weekly audit issue
+        if: steps.scan.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT_FILE: ${{ steps.scan.outputs.report_file }}
+        run: |
+          week_tag="$(date -u +%G-W%V)"
+          title="chore(audit): 周度变更热点扫描 ${week_tag}"
+          existing="$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
+          if [[ -n "$existing" ]]; then
+            echo "已存在未关闭的本周审计 Issue #${existing}，跳过重复创建。"
+            exit 0
+          fi
+          gh issue create \
+            --title "$title" \
+            --label enhancement \
+            --body-file "$REPORT_FILE"
